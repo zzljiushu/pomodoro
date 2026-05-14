@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<style>
+:root {
+  --bg: #f5f0eb;
+  --surface: #ffffff;
+  --text: #2d2420;
+  --text-secondary: #8b7e74;
+  --accent: #d3544c;
+  --accent-hover: #c0392b;
+  --ring-bg: #e8ddd3;
+  --border: #e0d5c9;
+  --work: #d3544c;
+  --short-break: #4caf50;
+  --long-break: #2980b9;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 16px;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1a1a;
+  --surface: #252525;
+  --text: #e8e0d8;
+  --text-secondary: #9a8e82;
+  --accent: #e06050;
+  --accent-hover: #f07060;
+  --ring-bg: #333;
+  --border: #3a3a3a;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.3s, color 0.3s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.theme-toggle {
+  width: 40px; height: 40px;
+  border: none;
+  background: var(--surface);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s;
+}
+
+.theme-toggle:hover { transform: scale(1.08); }
+
+/* Timer Card */
+.timer-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+/* Mode Selector */
+.mode-selector {
+  display: flex;
+  gap: 4px;
+  background: var(--ring-bg);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.mode-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.mode-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* Ring Timer */
+.ring-container {
+  position: relative;
+  width: 220px;
+  height: 220px;
+}
+
+.ring-svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.ring-bg {
+  fill: none;
+  stroke: var(--ring-bg);
+  stroke-width: 8;
+}
+
+.ring-progress {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+
+.timer-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.time-display {
+  font-size: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.timer-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  gap: 12px;
+}
+
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  min-width: 100px;
+}
+
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-secondary {
+  background: var(--ring-bg);
+  color: var(--text);
+}
+
+.btn-secondary:hover { background: var(--border); }
+
+/* Pomodoro Counter */
+.pomo-counter {
+  display: flex;
+  gap: 6px;
+}
+
+.pomo-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background 0.3s;
+}
+
+.pomo-dot.done { background: var(--accent); }
+
+/* Stats row */
+.stats-row {
+  display: flex;
+  gap: 12px;
+}
+
+.stat-card {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Task Section */
+.task-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.task-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.task-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.task-input {
+  flex: 1;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.task-input:focus { border-color: var(--accent); }
+
+.task-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  transition: all 0.2s;
+}
+
+.task-item.active-task {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.task-item.completed { opacity: 0.5; }
+
+.task-check {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 11px;
+  color: transparent;
+}
+
+.task-check.done {
+  background: var(--short-break);
+  border-color: var(--short-break);
+  color: #fff;
+}
+
+.task-title {
+  flex: 1;
+  font-size: 14px;
+}
+
+.task-title.done-text { text-decoration: line-through; }
+
+.task-pomos {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 24px;
+  text-align: center;
+}
+
+.task-delete {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 16px;
+  padding: 2px 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.task-item:hover .task-delete { opacity: 1; }
+
+.task-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 16px 0;
+}
+
+/* Settings */
+.settings-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.settings-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-toggle {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--text-secondary);
+  padding: 4px;
+  transition: transform 0.3s;
+}
+
+.settings-toggle.open { transform: rotate(180deg); }
+
+.settings-body {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-body.visible { display: flex; }
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.setting-row label {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.setting-input {
+  width: 70px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+.setting-input:focus { border-color: var(--accent); }
+
+/* Notification toast */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 1000;
+  animation: toastIn 0.4s ease, toastOut 0.4s ease 2.6s forwards;
+  pointer-events: none;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Scrollbar */
+.task-list::-webkit-scrollbar { width: 4px; }
+.task-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Responsive */
+@media (max-width: 400px) {
+  .container { padding: 12px; gap: 16px; }
+  .timer-card { padding: 20px; }
+  .ring-container { width: 180px; height: 180px; }
+  .time-display { font-size: 38px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>🍅 番茄钟</h1>
+    <button class="theme-toggle" id="themeToggle" title="切换主题">🌙</button>
+  </div>
+
+  <!-- Timer Card -->
+  <div class="timer-card">
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="work">专注</button>
+      <button class="mode-btn" data-mode="shortBreak">短休息</button>
+      <button class="mode-btn" data-mode="longBreak">长休息</button>
+    </div>
+
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 220 220">
+        <circle class="ring-bg" cx="110" cy="110" r="100"/>
+        <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="100"
+          stroke-dasharray="628.32" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text">
+        <div class="time-display" id="timeDisplay">25:00</div>
+        <div class="timer-label" id="timerLabel">专注</div>
+      </div>
+    </div>
+
+    <div class="pomo-counter" id="pomoCounter"></div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="btnStart">开始</button>
+      <button class="btn btn-secondary" id="btnReset">重置</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" id="statToday">0</div>
+      <div class="stat-label">今日番茄</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statWeek">0</div>
+      <div class="stat-label">本周番茄</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statMinutes">0</div>
+      <div class="stat-label">今日分钟</div>
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="task-section">
+    <div class="task-header">
+      <h3>📋 任务列表</h3>
+    </div>
+    <div class="task-input-row">
+      <input class="task-input" id="taskInput" placeholder="添加新任务..." maxlength="120">
+      <button class="btn btn-secondary" id="btnAddTask" style="padding:10px 16px;">添加</button>
+    </div>
+    <ul class="task-list" id="taskList"></ul>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-section">
+    <div class="settings-header">
+      <h3>⚙️ 设置</h3>
+      <button class="settings-toggle" id="settingsToggle">▼</button>
+    </div>
+    <div class="settings-body" id="settingsBody">
+      <div class="setting-row">
+        <label>专注时长 (分钟)</label>
+        <input class="setting-input" id="settingWork" type="number" min="1" max="120" value="25">
+      </div>
+      <div class="setting-row">
+        <label>短休息时长 (分钟)</label>
+        <input class="setting-input" id="settingShortBreak" type="number" min="1" max="30" value="5">
+      </div>
+      <div class="setting-row">
+        <label>长休息时长 (分钟)</label>
+        <input class="setting-input" id="settingLongBreak" type="number" min="1" max="60" value="15">
+      </div>
+      <div class="setting-row">
+        <label>长休息间隔 (番茄数)</label>
+        <input class="setting-input" id="settingInterval" type="number" min="1" max="10" value="4">
+      </div>
+      <div class="setting-row">
+        <label>自动开始休息</label>
+        <input type="checkbox" id="settingAutoBreak" checked style="width:18px;height:18px;cursor:pointer;">
+      </div>
+      <div class="setting-row">
+        <label>自动开始专注</label>
+        <input type="checkbox" id="settingAutoWork" style="width:18px;height:18px;cursor:pointer;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CIRCUMFERENCE = 2 * Math.PI * 100; // r=100
+
+  // State
+  const state = {
+    mode: 'work',
+    timeLeft: 25 * 60,
+    totalTime: 25 * 60,
+    isRunning: false,
+    pomosDone: 0,
+    activeTaskId: null,
+  };
+
+  // Config
+  const config = {
+    work: 25,
+    shortBreak: 5,
+    longBreak: 15,
+    longBreakInterval: 4,
+    autoBreak: true,
+    autoWork: false,
+  };
+
+  // Timer ref
+  let timerInterval = null;
+
+  // Audio context (lazy init)
+  let audioCtx = null;
+
+  // DOM refs
+  const $timeDisplay = document.getElementById('timeDisplay');
+  const $timerLabel = document.getElementById('timerLabel');
+  const $ringProgress = document.getElementById('ringProgress');
+  const $btnStart = document.getElementById('btnStart');
+  const $btnReset = document.getElementById('btnReset');
+  const $pomoCounter = document.getElementById('pomoCounter');
+  const $taskList = document.getElementById('taskList');
+  const $taskInput = document.getElementById('taskInput');
+  const $statToday = document.getElementById('statToday');
+  const $statWeek = document.getElementById('statWeek');
+  const $statMinutes = document.getElementById('statMinutes');
+
+  // Load data
+  function loadData() {
+    try {
+      const raw = localStorage.getItem('pomodoro_data');
+      if (raw) {
+        const d = JSON.parse(raw);
+        state.pomosDone = d.pomosDone || 0;
+        config.work = d.work || 25;
+        config.shortBreak = d.shortBreak || 5;
+        config.longBreak = d.longBreak || 15;
+        config.longBreakInterval = d.longBreakInterval || 4;
+        config.autoBreak = d.autoBreak !== false;
+        config.autoWork = d.autoWork === true;
+        if (d.theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        // Apply loaded config
+        document.getElementById('settingWork').value = config.work;
+        document.getElementById('settingShortBreak').value = config.shortBreak;
+        document.getElementById('settingLongBreak').value = config.longBreak;
+        document.getElementById('settingInterval').value = config.longBreakInterval;
+        document.getElementById('settingAutoBreak').checked = config.autoBreak;
+        document.getElementById('settingAutoWork').checked = config.autoWork;
+        updateThemeIcon();
+        return d;
+      }
+    } catch(e) {}
+    return { tasks: [], sessions: [] };
+  }
+
+  function saveData(data) {
+    try {
+      const d = {
+        ...data,
+        pomosDone: state.pomosDone,
+        work: config.work,
+        shortBreak: config.shortBreak,
+        longBreak: config.longBreak,
+        longBreakInterval: config.longBreakInterval,
+        autoBreak: config.autoBreak,
+        autoWork: config.autoWork,
+        theme: document.documentElement.getAttribute('data-theme') || 'light',
+      };
+      localStorage.setItem('pomodoro_data', JSON.stringify(d));
+    } catch(e) {}
+  }
+
+  function getSessions() {
+    return JSON.parse(localStorage.getItem('pomodoro_data') || '{}').sessions || [];
+  }
+
+  function addSession(duration) {
+    const d = JSON.parse(localStorage.getItem('pomodoro_data') || '{}');
+    d.sessions = d.sessions || [];
+    d.sessions.push({ ts: Date.now(), duration });
+    // Clean old sessions (keep 60 days)
+    const cutoff = Date.now() - 60 * 24 * 3600 * 1000;
+    d.sessions = d.sessions.filter(s => s.ts > cutoff);
+    saveData(d);
+  }
+
+  // Format time
+  function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  // Update ring
+  function updateRing(instant) {
+    const progress = state.timeLeft / state.totalTime;
+    const offset = CIRCUMFERENCE * (1 - progress);
+    if (instant) {
+      $ringProgress.style.transition = 'none';
+    }
+    $ringProgress.style.strokeDashoffset = offset;
+    if (instant) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          $ringProgress.style.transition = 'stroke-dashoffset 1s linear, stroke 0.3s';
+        });
+      });
+    }
+    // Color
+    if (state.mode === 'work') {
+      $ringProgress.style.stroke = 'var(--work)';
+    } else if (state.mode === 'shortBreak') {
+      $ringProgress.style.stroke = 'var(--short-break)';
+    } else {
+      $ringProgress.style.stroke = 'var(--long-break)';
+    }
+  }
+
+  // Update display
+  function updateDisplay(instant) {
+    $timeDisplay.textContent = formatTime(state.timeLeft);
+    document.title = `${formatTime(state.timeLeft)} - 番茄钟`;
+    updateRing(instant);
+  }
+
+  // Switch mode
+  function switchMode(mode) {
+    state.mode = mode;
+    state.isRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    if (mode === 'work') {
+      state.totalTime = config.work * 60;
+      $timerLabel.textContent = '专注';
+    } else if (mode === 'shortBreak') {
+      state.totalTime = config.shortBreak * 60;
+      $timerLabel.textContent = '短休息';
+    } else {
+      state.totalTime = config.longBreak * 60;
+      $timerLabel.textContent = '长休息';
+    }
+    state.timeLeft = state.totalTime;
+    $btnStart.textContent = '开始';
+
+    // Update mode buttons
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+
+    updateDisplay(true);
+  }
+
+  // Play sound
+  function playSound() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523, 659, 784, 1047]; // C5 E5 G5 C6
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime + i * 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.15 + 0.4);
+        osc.start(audioCtx.currentTime + i * 0.15);
+        osc.stop(audioCtx.currentTime + i * 0.15 + 0.4);
+      });
+    } catch(e) {}
+  }
+
+  // Show toast
+  function showToast(msg) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3100);
+  }
+
+  // Send notification
+  function sendNotification(title, body) {
+    if (Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '🍅' });
+    } else if (Notification.permission === 'default') {
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') new Notification(title, { body, icon: '🍅' });
+      });
+    }
+  }
+
+  // Handle timer completion
+  function onTimerComplete() {
+    state.isRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    $btnStart.textContent = '开始';
+    playSound();
+
+    if (state.mode === 'work') {
+      state.pomosDone++;
+      addSession(config.work);
+      updateStats();
+      showToast('🎉 番茄完成！干得漂亮！');
+      sendNotification('番茄钟', '一个番茄完成了！休息一下吧。');
+
+      // Increment active task pomo count
+      if (state.activeTaskId) {
+        const d = JSON.parse(localStorage.getItem('pomodoro_data') || '{}');
+        d.tasks = d.tasks || [];
+        const task = d.tasks.find(t => t.id === state.activeTaskId);
+        if (task) {
+          task.pomos = (task.pomos || 0) + 1;
+          saveData(d);
+        }
+      }
+
+      // Decide next mode
+      const isLongBreak = state.pomosDone % config.longBreakInterval === 0;
+      if (config.autoBreak) {
+        switchMode(isLongBreak ? 'longBreak' : 'shortBreak');
+        state.isRunning = true;
+        startTimer();
+      } else {
+        switchMode(isLongBreak ? 'longBreak' : 'shortBreak');
+      }
+    } else {
+      showToast('☕ 休息结束，准备开始新的番茄！');
+      sendNotification('番茄钟', '休息时间结束了，开始专注吧！');
+      if (config.autoWork) {
+        switchMode('work');
+        state.isRunning = true;
+        startTimer();
+      } else {
+        switchMode('work');
+      }
+    }
+
+    updatePomoDots();
+    renderTasks();
+    updateStats();
+  }
+
+  // Start timer
+  function startTimer() {
+    if (timerInterval) return;
+    $btnStart.textContent = '暂停';
+    state.isRunning = true;
+    timerInterval = setInterval(() => {
+      state.timeLeft--;
+      updateDisplay(false);
+      if (state.timeLeft <= 0) {
+        onTimerComplete();
+      }
+    }, 1000);
+  }
+
+  // Pause timer
+  function pauseTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    state.isRunning = false;
+    $btnStart.textContent = '开始';
+  }
+
+  // Reset timer
+  function resetTimer() {
+    state.isRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    state.timeLeft = state.totalTime;
+    $btnStart.textContent = '开始';
+    updateDisplay(true);
+  }
+
+  // Pomo dots
+  function updatePomoDots() {
+    const sessionPomos = state.pomosDone % config.longBreakInterval || config.longBreakInterval;
+    let html = '';
+    for (let i = 0; i < config.longBreakInterval; i++) {
+      html += `<div class="pomo-dot${i < sessionPomos ? ' done' : ''}"></div>`;
+    }
+    $pomoCounter.innerHTML = html;
+  }
+
+  // Stats
+  function updateStats() {
+    const sessions = getSessions();
+    const now = Date.now();
+    const todayStart = new Date().setHours(0, 0, 0, 0);
+    const weekDay = new Date().getDay();
+    const weekStart = todayStart - (weekDay === 0 ? 6 : weekDay - 1) * 86400000;
+
+    const todaySessions = sessions.filter(s => s.ts >= todayStart);
+    const weekSessions = sessions.filter(s => s.ts >= weekStart);
+
+    $statToday.textContent = todaySessions.length;
+    $statWeek.textContent = weekSessions.length;
+    $statMinutes.textContent = todaySessions.reduce((sum, s) => sum + (s.duration || config.work), 0);
+  }
+
+  // Tasks
+  function getTasks() {
+    return JSON.parse(localStorage.getItem('pomodoro_data') || '{}').tasks || [];
+  }
+
+  function saveTasks(tasks) {
+    const d = JSON.parse(localStorage.getItem('pomodoro_data') || '{}');
+    d.tasks = tasks;
+    saveData(d);
+  }
+
+  function addTask(title) {
+    const tasks = getTasks();
+    tasks.push({
+      id: Date.now().toString(),
+      title: title.trim(),
+      completed: false,
+      pomos: 0,
+      createdAt: Date.now(),
+    });
+    saveTasks(tasks);
+    renderTasks();
+  }
+
+  function deleteTask(id) {
+    let tasks = getTasks();
+    tasks = tasks.filter(t => t.id !== id);
+    if (state.activeTaskId === id) state.activeTaskId = null;
+    saveTasks(tasks);
+    renderTasks();
+  }
+
+  function toggleTask(id) {
+    const tasks = getTasks();
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.completed = !task.completed;
+      if (task.completed && state.activeTaskId === id) state.activeTaskId = null;
+      saveTasks(tasks);
+      renderTasks();
+    }
+  }
+
+  function setActiveTask(id) {
+    if (state.activeTaskId === id) {
+      state.activeTaskId = null;
+    } else {
+      state.activeTaskId = id;
+    }
+    renderTasks();
+  }
+
+  function renderTasks() {
+    const tasks = getTasks();
+    if (tasks.length === 0) {
+      $taskList.innerHTML = '<div class="task-empty">还没有任务，添加一个吧 ✨</div>';
+      return;
+    }
+    // Sort: incomplete first, then by createdAt desc
+    tasks.sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      return b.createdAt - a.createdAt;
+    });
+    $taskList.innerHTML = tasks.map(t => `
+      <li class="task-item${t.id === state.activeTaskId ? ' active-task' : ''}${t.completed ? ' completed' : ''}"
+          data-id="${t.id}">
+        <div class="task-check${t.completed ? ' done' : ''}" data-action="check">${t.completed ? '✓' : ''}</div>
+        <span class="task-title${t.completed ? ' done-text' : ''}" data-action="activate">${escapeHtml(t.title)}</span>
+        <span class="task-pomos">${t.pomos ? '🍅×' + t.pomos : ''}</span>
+        <button class="task-delete" data-action="delete">×</button>
+      </li>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // Theme
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    updateThemeIcon();
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  }
+
+  function updateThemeIcon() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+  }
+
+  // Event listeners
+  document.getElementById('btnStart').addEventListener('click', () => {
+    if (state.isRunning) {
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  });
+
+  document.getElementById('btnReset').addEventListener('click', resetTimer);
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.mode === btn.dataset.mode) return;
+      pauseTimer();
+      switchMode(btn.dataset.mode);
+    });
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+  // Task events
+  document.getElementById('btnAddTask').addEventListener('click', () => {
+    const val = $taskInput.value.trim();
+    if (!val) return;
+    addTask(val);
+    $taskInput.value = '';
+    $taskInput.focus();
+  });
+
+  $taskInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      document.getElementById('btnAddTask').click();
+    }
+  });
+
+  $taskList.addEventListener('click', e => {
+    const item = e.target.closest('.task-item');
+    if (!item) return;
+    const id = item.dataset.id;
+    const action = e.target.dataset.action || e.target.closest('[data-action]')?.dataset.action;
+    if (action === 'check') toggleTask(id);
+    else if (action === 'delete') deleteTask(id);
+    else if (action === 'activate' || !action) setActiveTask(id);
+  });
+
+  // Settings
+  document.getElementById('settingsToggle').addEventListener('click', function() {
+    const body = document.getElementById('settingsBody');
+    const isOpen = body.classList.toggle('visible');
+    this.classList.toggle('open', isOpen);
+  });
+
+  function bindSetting(id, setter) {
+    const el = document.getElementById(id);
+    if (el.type === 'checkbox') {
+      el.addEventListener('change', () => setter(el.checked));
+    } else {
+      el.addEventListener('change', () => setter(parseInt(el.value) || 1));
+    }
+  }
+
+  bindSetting('settingWork', v => {
+    config.work = v;
+    if (state.mode === 'work' && !state.isRunning) {
+      state.totalTime = v * 60;
+      state.timeLeft = state.totalTime;
+      updateDisplay(true);
+    }
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  bindSetting('settingShortBreak', v => {
+    config.shortBreak = v;
+    if (state.mode === 'shortBreak' && !state.isRunning) {
+      state.totalTime = v * 60;
+      state.timeLeft = state.totalTime;
+      updateDisplay(true);
+    }
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  bindSetting('settingLongBreak', v => {
+    config.longBreak = v;
+    if (state.mode === 'longBreak' && !state.isRunning) {
+      state.totalTime = v * 60;
+      state.timeLeft = state.totalTime;
+      updateDisplay(true);
+    }
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  bindSetting('settingInterval', v => {
+    config.longBreakInterval = v;
+    updatePomoDots();
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  bindSetting('settingAutoBreak', v => {
+    config.autoBreak = v;
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  bindSetting('settingAutoWork', v => {
+    config.autoWork = v;
+    saveData(JSON.parse(localStorage.getItem('pomodoro_data') || '{}'));
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.isRunning) pauseTimer(); else startTimer();
+    } else if (e.code === 'KeyR') {
+      resetTimer();
+    }
+  });
+
+  // Init
+  loadData();
+  state.totalTime = config.work * 60;
+  state.timeLeft = state.totalTime;
+  updateDisplay(true);
+  updatePomoDots();
+  renderTasks();
+  updateStats();
+})();
+</script>
+
+</body>
+</html>
